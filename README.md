@@ -4,7 +4,7 @@ Opettajan työpöytäsovellus Wilman opintosuunnitelman täyttämiseen. Voit esi
 
 ![Sovelluksen pääikkuna: vasemmalla vaiheet 1–3, oikealla esikatselu ja täyttö](docs/kuvat/01-paaikkuna.png)
 
-Sovelluksen aiempi nimi oli Opintosuunnitelman muokkaaja. Ladattavassa versiossa 2.6.1 näkyy vielä vanha nimi. Asetukset ja Excel-pohja säilyvät nimen vaihtuessa.
+Sovelluksen aiempi nimi oli Opintosuunnitelman muokkaaja. Asetukset ja Excel-pohja säilyvät nimen vaihtuessa.
 
 ## Mitä hyötyä tästä on?
 
