@@ -1,6 +1,16 @@
-# Opintosuunnitelman muokkaaja
+# Opintosuunnitelman täyttäjä
 
-Opettajan työpöytäsovellus Wilman opintosuunnitelman täyttämiseen. Voit esikatsella Excel-pohjan rivejä, hakea nykyiset rivit Wilmasta ja muokata niitä ennen täyttöä. **Sovellus ei tallenna Wilmaan. Tarkistat muutokset ja tallennat ne itse.**
+Opettajan työpöytäsovellus Wilman opintosuunnitelman täyttämiseen. Voit esikatsella Excel-pohjan rivejä, hakea nykyiset rivit Wilmasta ja muokata niitä ennen täyttöä. **Sovellus ei tallenna mitään Wilmaan. Sinä tarkistat muutokset ja tallennat ne itse.**
+
+![Sovelluksen pääikkuna: vasemmalla vaiheet 1–3, oikealla esikatselu ja täyttö](docs/kuvat/01-paaikkuna.png)
+
+Sovelluksen aiempi nimi oli Opintosuunnitelman muokkaaja. Ladattavassa versiossa 2.6.1 näkyy vielä vanha nimi. Asetukset ja Excel-pohja säilyvät nimen vaihtuessa.
+
+## Mitä hyötyä tästä on?
+
+- **Samoja rivejä ei tarvitse kirjoittaa käsin jokaiselle opiskelijalle.** Suunnitelman pohja on Excelissä, ja sovellus täyttää rivit Wilmaan.
+- **Jokaisen suunnitelman voi silti muokata opiskelijalle sopivaksi.** Voit muuttaa, poistaa, lisätä ja järjestää rivejä ennen täyttöä.
+- **Vanhaa suunnitelmaa on helppo päivittää.** Sovellus hakee nykyiset rivit Wilmasta ja lisää tarvittaessa vain ne rivit, jotka puuttuvat.
 
 ## Asenna
 
@@ -17,13 +27,18 @@ Jos työkone estää asennuksen tai tietoturvaohjelma varoittaa tiedostosta, pyy
 
 1. Avaa sovellus ja valitse **Käynnistä Chrome**. Kirjaudu Wilmaan sovelluksen avaamassa Chrome-ikkunassa.
 2. Avaa oikean opiskelijan **Opintosuunnitelma** muokkaustilaan. Jätä lomake auki.
-3. Valitse Excel-pohja, hae nykyiset rivit Wilmasta tai käytä molempia. Tarkista esikatselusta, että mukaan tulevat vain haluamasi rivit.
+3. Valitse Excel-pohja, hae nykyiset rivit Wilmasta tai käytä molempia. Tarkista esikatselusta, että mukaan tulevat vain haluamasi rivit. Muokkaa solua kaksoisnapsauttamalla ja siirrä riviä raahaamalla.
+
+   ![Esikatselu koko ruudussa: osa riveistä on haettu Wilmasta ja osa Excelistä](docs/kuvat/02-esikatselu-muokattu.png)
+
 4. Valitse täyttötapa. **Lisää lomakkeen loppuun** jättää vanhat rivit paikalleen. **Täydennä puuttuvat** lisää vain puuttuviksi tunnistetut rivit. **Korvaa lomakkeen nykyiset rivit** muuttaa nykyistä lomaketta, joten käytä sitä vain, kun haluat korvata suunnitelman.
 5. Paina **Täytä lomake** ja tarkista vahvistusikkunasta opiskelijan nimi. Jos nimi ei täsmää, peruuta. Tarkista tulos Wilmassa ennen kuin painat Wilman **Tallenna tiedot**.
 
-Harjoittele ensin keksityillä tiedoilla hyväksytyssä testiympäristössä. Älä lisää GitHubiin opiskelijatietoja, oikeita Excel-aineistoja, kuvakaappauksia Wilmasta tai käyttölokeja.
+   ![Täyttö käynnissä: edistymispalkki näyttää, montako riviä on täytetty](docs/kuvat/03-taytto.png)
 
-![Sovelluksen pääikkuna keksityillä esimerkkitiedoilla](docs/kuvat/01-paaikkuna.png)
+Kuvien tiedot on keksitty.
+
+Harjoittele ensin keksityillä tiedoilla hyväksytyssä testiympäristössä. Älä lisää GitHubiin opiskelijatietoja, oikeita Excel-aineistoja, kuvakaappauksia Wilmasta tai käyttölokeja.
 
 ## Päivitä
 

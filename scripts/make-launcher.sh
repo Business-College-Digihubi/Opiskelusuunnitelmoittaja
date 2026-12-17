@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Tekee kehityskäynnistimen macOS:lle: ~/Applications/Opintosuunnitelman muokkaaja.app
+# Tekee kehityskäynnistimen macOS:lle: ~/Applications/Opintosuunnitelman täyttäjä.app
 # Käynnistin ajaa `uv run suunnitelmoittaja-gui` tästä repokansiosta, joten koodimuutokset
 # näkyvät heti ilman PyInstaller-buildia. Ikoni on packaging/icon.icns (scripts/make-icons.py).
 # Windowsin vastine: scripts/make-launcher.ps1.
 #
-#   scripts/make-launcher.sh            → ~/Applications/Opintosuunnitelman muokkaaja.app
+#   scripts/make-launcher.sh            → ~/Applications/Opintosuunnitelman täyttäjä.app
 #   scripts/make-launcher.sh --dock     → sama + lisää Dockiin
 #
 # Varsinainen jaettava sovellus rakennetaan scripts/build.sh:lla (PyInstaller, ei vaadi uv:ta).
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-NAME="Opintosuunnitelman muokkaaja"
+NAME="Opintosuunnitelman täyttäjä"
 APP="$HOME/Applications/$NAME.app"
 # Vanhat kehityskäynnistimet pois, jotta Dockiin/Launchpadiin ei jää tuplia
 for old in "$HOME/Applications/Opintosuunnitelman täyttäjä (dev).app" \
@@ -18,6 +18,10 @@ for old in "$HOME/Applications/Opintosuunnitelman täyttäjä (dev).app" \
            "$HOME/Applications/Opintosuunnitelman muokkaaja (dev).app"; do
   [[ -d "$old" ]] && rm -rf "$old" && echo "poistettu vanha käynnistin: $old"
 done
+# Nimi oli 10–12/2026 "Opintosuunnitelman muokkaaja". Poistetaan vain tämän skriptin tekemä käynnistin
+# (Contents/MacOS/launch), ei samannimistä julkaisupakettia.
+old="$HOME/Applications/Opintosuunnitelman muokkaaja.app"
+if [[ -f "$old/Contents/MacOS/launch" ]]; then rm -rf "$old"; echo "poistettu vanha käynnistin: $old"; fi
 UV_BIN="$(command -v uv || true)"
 [[ -n "$UV_BIN" ]] || { echo "uv ei löydy PATHista. Asenna: brew install uv"; exit 1; }
 [[ "$(uname -s)" == "Darwin" ]] || { echo "Tämä skripti on macOS:lle. Linuxissa käytä scripts/build.sh."; exit 1; }

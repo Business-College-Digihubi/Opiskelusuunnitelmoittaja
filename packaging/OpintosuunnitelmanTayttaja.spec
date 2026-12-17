@@ -1,8 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller-määrittely: Opintosuunnitelman muokkaaja (GUI) + Playwright-ajuri.
+"""PyInstaller-määrittely: Opintosuunnitelman täyttäjä (GUI) + Playwright-ajuri.
 
 Ajo repon juuresta:  uv run pyinstaller packaging/OpintosuunnitelmanTayttaja.spec --noconfirm
-Tulos: dist/OpintosuunnitelmanTayttaja/ (Linux/Windows) tai dist/Opintosuunnitelman muokkaaja.app (macOS).
+Tulos: dist/OpintosuunnitelmanTayttaja/ (Linux/Windows) tai dist/Opintosuunnitelman täyttäjä.app (macOS).
 """
 
 import sys
@@ -128,7 +128,7 @@ coll = COLLECT(
 if sys.platform == "darwin":
     app = BUNDLE(
         coll,
-        name="Opintosuunnitelman muokkaaja.app",
+        name="Opintosuunnitelman täyttäjä.app",
         icon=ICON,
         bundle_identifier="fi.seise.opintosuunnitelmantayttaja",
         info_plist={
@@ -137,7 +137,7 @@ if sys.platform == "darwin":
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "12.0",
             "NSHumanReadableCopyright": "Matti Seise",
-            "CFBundleDisplayName": "Opintosuunnitelman muokkaaja",
-            "CFBundleName": "Opintosuunnitelman muokkaaja",
+            "CFBundleDisplayName": "Opintosuunnitelman täyttäjä",
+            "CFBundleName": "Opintosuunnitelman täyttäjä",
         },
     )

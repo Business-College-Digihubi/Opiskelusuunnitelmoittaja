@@ -1,8 +1,9 @@
 ﻿# Tekee kehitysversiolle Käynnistä-valikon pikakuvakkeen Windowsissa (vastaa macOS:n
-# scripts/make-launcher.sh:ta): "Opintosuunnitelman muokkaaja", kuvake packaging\icon.ico.
+# scripts/make-launcher.sh:ta): "Opintosuunnitelman täyttäjä", kuvake packaging\icon.ico.
 # Pikakuvakkeella on sama AppUserModelID kuin kehitysversion prosessilla (gui/app.py), joten
 # tehtäväpalkki näyttää oikean nimen ja kuvakkeen, ja kiinnitys osoittaa tähän pikakuvakkeeseen
-# eikä Pythoniin. Vanhat "Opintosuunnitelmoittaja"- ja "(DEV)"-pikakuvakkeet poistetaan.
+# eikä Pythoniin. Vanhat "Opintosuunnitelmoittaja"-,
+# "Opintosuunnitelman muokkaaja"- ja "(DEV)"-pikakuvakkeet poistetaan.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\make-launcher.ps1
 #   ... -Destination <kansio>   pikakuvake muualle (oletus: oma Käynnistä-valikko)
@@ -14,7 +15,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$Name = "Opintosuunnitelman muokkaaja"
+$Name = "Opintosuunnitelman täyttäjä"
 $Icon = Join-Path $Repo "packaging\icon.ico"
 $Init = Join-Path $Repo "src\opiskelusuunnitelmoittaja\__init__.py"
 $AppId = (Select-String -Path $Init -Pattern '^APP_USER_MODEL_ID = "([^"]+)"').Matches[0].Groups[1].Value
@@ -123,6 +124,7 @@ $Old = @(
     Get-ChildItem -Path ([Environment]::GetFolderPath("Desktop")) -Filter "*.lnk" -ErrorAction SilentlyContinue
 ) | Where-Object {
     $_.BaseName -like "Opintosuunnitelmoittaja*" -or
+    $_.BaseName -eq "Opintosuunnitelman muokkaaja" -or
     ($_.BaseName -like "*pintosuunnitelm*" -and $_.BaseName -like "*(dev)*")
 }
 foreach ($file in $Old) {

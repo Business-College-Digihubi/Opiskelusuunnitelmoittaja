@@ -14,7 +14,7 @@ git clone https://github.com/Business-College-Digihubi/Opiskelusuunnitelmoittaja
 cd Opiskelusuunnitelmoittaja
 uv sync --extra gui
 uv run suunnitelmoittaja-gui           # käyttöliittymä
-scripts/make-launcher.sh --dock        # Dock-käynnistin "Opintosuunnitelman muokkaaja"
+scripts/make-launcher.sh --dock        # Dock-käynnistin "Opintosuunnitelman täyttäjä"
 ```
 
 Myös kehitysversio käyttää käyttäjän asetuskansiota, joten opettajan yhteystiedot eivät päädy
@@ -37,7 +37,7 @@ uv run suunnitelmoittaja fill 2 --dry-run
 ```
 
 Paketoidusta sovelluksesta komentorivi on
-`"/Applications/Opintosuunnitelman muokkaaja.app/Contents/MacOS/OpintosuunnitelmanTayttaja" --cli fill 1`.
+`"/Applications/Opintosuunnitelman täyttäjä.app/Contents/MacOS/OpintosuunnitelmanTayttaja" --cli fill 1`.
 
 ### Windows
 
@@ -51,7 +51,7 @@ uv sync --extra gui
 uv run suunnitelmoittaja-gui
 ```
 
-**Käynnistä-valikon pikakuvake kehitysversiolle** (nimi *Opintosuunnitelman muokkaaja*,
+**Käynnistä-valikon pikakuvake kehitysversiolle** (nimi *Opintosuunnitelman täyttäjä*,
 oma kuvake; vanhat *Opintosuunnitelmoittaja*- ja *(DEV)*-pikakuvakkeet poistetaan):
 
 ```powershell
@@ -345,7 +345,7 @@ uv run pyright
 ### Sovelluspaketin rakentaminen
 
 ```bash
-scripts/build.sh                                           # macOS → dist/Opintosuunnitelman muokkaaja.app + .dmg (Linux → .tar.gz)
+scripts/build.sh                                           # macOS → dist/Opintosuunnitelman täyttäjä.app + .dmg (Linux → .tar.gz)
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1  # Windows → dist/*.zip
 ```
 
