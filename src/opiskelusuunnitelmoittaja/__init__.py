@@ -1,6 +1,6 @@
 """Opintosuunnitelman täyttäjä – täyttää ja muokkaa opiskelusuunnitelmalomakkeen Excelistä."""
 
-__version__ = "2.6.2"
+__version__ = "2.7.0"
 APP_TITLE = "Opintosuunnitelman täyttäjä"
 APP_SLUG = "OpintosuunnitelmanTayttaja"  # tiedostonimet, exe, data-hakemisto (ASCII)
 # Windowsin tehtäväpalkin tunnus kehitysversiolle (gui/app.py ja scripts/make-launcher.ps1)

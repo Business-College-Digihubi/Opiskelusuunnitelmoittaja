@@ -15,12 +15,15 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtWidgets import QCheckBox
 
 from opiskelusuunnitelmoittaja.config import load_config
-from opiskelusuunnitelmoittaja.excel import read_sheet
+from opiskelusuunnitelmoittaja.excel import PlanRow, read_sheet
+from opiskelusuunnitelmoittaja.formwatch import FormState, FormStatus
+from opiskelusuunnitelmoittaja.gui import main_window
 from opiskelusuunnitelmoittaja.gui.main_window import MainWindow
 from opiskelusuunnitelmoittaja.gui.settings_dialog import SettingsDialog
 from opiskelusuunnitelmoittaja.gui.worker import FillWorker
 
 REPO = Path(__file__).resolve().parents[1]
+POLL_CHROME = MainWindow._poll_chrome  # config_path korvaa tämän; yksi testi tarvitsee oikean
 
 
 @pytest.fixture
@@ -42,6 +45,8 @@ def config_path(tmp_path: Path, excel_file: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "qt"))
     QSettings.setDefaultFormat(QSettings.Format.IniFormat)
     QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path / "qt"))
+    # Testit eivät katso koneen omaa Chromea: lomakkeen tila on tuntematon, kunnes testi asettaa sen
+    monkeypatch.setattr(MainWindow, "_poll_chrome", lambda self: None)
     return path
 
 
@@ -554,7 +559,8 @@ def test_update_row_check_and_wilma_student(qtbot, config_path: Path) -> None:
         {"osaamistavoite": "W1", "laajuus": "", "suoritustapa": "", "suoritusajankohta": ""}
     )
     win._on_wilma_rows([row], "Testi Oppilas")
-    assert "opiskelijalta Testi Oppilas" in win.wilma_status.text()
+    assert "Testi Oppilas" in win.title_student.text()  # nimi on yläpalkissa, ei reunassa
+    assert "Testi Oppilas" not in win.wilma_status.text()
     assert win._wilma_student == "Testi Oppilas"
     win.clear_wilma_rows()
     assert win._wilma_student == ""
@@ -788,3 +794,95 @@ def test_fill_output_hidden_until_needed_and_geometry_saved(qtbot, config_path: 
     win.close()
     saved = win.settings.value("window_geometry")
     assert saved is not None and not saved.isEmpty()
+
+
+# --- kenen suunnitelma on näytöllä ja onko se auki Wilmassa ------------------------------------
+
+
+def _wilma_row(goal: str) -> PlanRow:
+    values = {"osaamistavoite": goal, "laajuus": "5", "suoritustapa": "", "suoritusajankohta": ""}
+    return PlanRow(values)
+
+
+def test_fill_and_read_disabled_until_plan_is_open(qtbot, config_path: Path) -> None:
+    win = MainWindow(config_path)
+    qtbot.addWidget(win)
+
+    for status in (FormStatus.NO_CHROME, FormStatus.NO_FORM):
+        win._on_form_state(FormState(status))
+        assert not win.btn_fill.isEnabled()
+        assert not win.btn_read_wilma.isEnabled()
+        assert win.preview.property("inactive") is True  # taulukko harmaana
+        assert win.fill_notice.isVisibleTo(win) and not win.mode_hint.isVisibleTo(win)
+        assert win.form_chip.text() == "Opintosuunnitelma ei ole auki Wilmassa"
+        assert win.form_chip.property("role") == "chip-alert"
+        assert not win.title_student.isVisibleTo(win)
+    assert "kohta 2" in win.fill_notice.text()
+    win.update_preview()  # rivien muuttaminen ei saa ottaa nappia käyttöön
+    assert not win.btn_fill.isEnabled()
+
+    win._on_form_state(FormState(FormStatus.OPEN, ("Testi Oppilas",)))
+    assert win.btn_fill.isEnabled() and win.btn_read_wilma.isEnabled()
+    assert win.preview.property("inactive") is False
+    assert win.mode_hint.isVisibleTo(win) and not win.fill_notice.isVisibleTo(win)
+    assert win.title_student.text() == " · Testi Oppilas"
+    assert win.windowTitle().startswith("Testi Oppilas")
+    assert win.form_chip.property("role") == "chip-ok"
+
+    # Wilman oma vahvistusikkuna estää tarkistuksen hetkeksi: tila ei saa välkkyä
+    win._on_form_state(FormState(FormStatus.UNKNOWN))
+    assert win.title_student.text() == " · Testi Oppilas" and win.btn_fill.isEnabled()
+
+
+def test_header_tells_source_and_warns_about_another_student(qtbot, config_path: Path) -> None:
+    win = MainWindow(config_path)
+    qtbot.addWidget(win)
+    assert win.plan_source.text().startswith("Rivit haettu Excel-pohjasta (Ohjelmistokehittäjä")
+    assert win.plan_source.text().endswith("ei Wilmasta")
+
+    win._on_form_state(FormState(FormStatus.OPEN, ("Testi Oppilas",)))
+    win._on_wilma_rows([_wilma_row("W1")], "Testi Oppilas")
+    assert win.plan_source.text().startswith("Rivit haettu Wilmasta klo ")
+    assert "Excel" not in win.plan_source.text()
+    win.main_group.buttons()[0].setChecked(True)
+    assert "ja Excel-pohjasta (Ohjelmistokehittäjä)" in win.plan_source.text()
+
+    # Chromessa avataan toinen opiskelija: näytöllä on yhä ensimmäisen suunnitelma
+    win._on_form_state(FormState(FormStatus.OPEN, ("Toinen Opiskelija",)))
+    assert win.title_student.text() == " · Testi Oppilas"
+    assert win.form_chip.text() == "HUOM. Wilmassa on auki Toinen Opiskelija"
+    assert win.form_chip.property("role") == "chip-alert"
+
+    win._on_form_state(FormState(FormStatus.OPEN, ("Testi Oppilas", "Toinen Opiskelija")))
+    assert win.form_chip.text().startswith("HUOM. Wilmassa on auki usea")
+
+    # Lomake suljetaan: nimi jää, koska rivit ovat yhä näytöllä
+    win._on_form_state(FormState(FormStatus.NO_FORM))
+    assert win.title_student.text() == " · Testi Oppilas"
+    win.clear_wilma_rows()
+    assert not win.title_student.isVisibleTo(win)
+
+
+def test_student_is_visible_in_full_screen_preview(qtbot, config_path: Path) -> None:
+    win = MainWindow(config_path)
+    qtbot.addWidget(win)
+    win._on_form_state(FormState(FormStatus.OPEN, ("Testi Oppilas",)))
+    assert not win.preview_owner.isVisibleTo(win)
+    win.set_preview_expanded(True)
+    assert win.preview_owner.isVisibleTo(win) and "Testi Oppilas" in win.preview_owner.text()
+    win._on_form_state(FormState(FormStatus.NO_FORM))
+    assert "ei ole auki" in win.preview_owner.text()
+    win.set_preview_expanded(False)
+    assert not win.preview_owner.isVisibleTo(win)
+
+
+def test_chrome_closed_is_reported_without_background_check(
+    qtbot, config_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(MainWindow, "_poll_chrome", POLL_CHROME)
+    monkeypatch.setattr(main_window, "is_chrome_listening", lambda *_a, **_k: False)
+    win = MainWindow(config_path)
+    qtbot.addWidget(win)
+    assert win._form_state.status is FormStatus.NO_CHROME
+    assert win._form_checker is None
+    assert "kohdasta 1" in win.fill_notice.text()

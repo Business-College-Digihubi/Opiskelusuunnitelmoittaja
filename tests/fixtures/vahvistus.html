@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>Vahvistus</title>
+<script>
+  // Testisivu: vahvistusikkuna aukeaa heti, ja sulkeutuminen näkyy palvelimella pyyntönä
+  setTimeout(() => { confirm('Poistutaanko?'); fetch('/vahvistus-suljettu'); }, 100);
+</script>

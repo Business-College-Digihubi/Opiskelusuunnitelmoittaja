@@ -29,6 +29,8 @@ TOKENS = {
     "selected_line": "rgba(105,1,59,0.55)",
     "hairline_on_dark": "rgba(244,236,221,0.25)",
     "muted_on_dark": "rgba(234,223,201,0.7)",
+    "inactive_bg": "#DAD7D2",  # harmaa: toiminto ei ole käytössä
+    "inactive_ink": "#5F5A55",
 }
 
 SANS = "Public Sans"
@@ -110,6 +112,13 @@ def build_qss() -> str:
     QLabel[role="muted"] {{ color: {t["ink_soft"]}; font-size: 13px; }}
     QLabel[role="status-ok"] {{ color: {t["brand"]}; font-weight: 600; }}
     QLabel[role="status-off"] {{ color: {t["ink_soft"]}; }}
+    QLabel[role="step-owner"] {{
+        font-family: "{SERIF}"; font-size: 19px; font-weight: 600; color: {t["brand"]};
+    }}
+    QLabel[role="notice"] {{
+        background: {t["inactive_bg"]}; color: {t["ink"]}; font-size: 13px; font-weight: 600;
+        padding: 8px 12px;
+    }}
 
     QFrame[role="rule"] {{ background: {t["brand"]}; max-height: 2px; min-height: 2px; border: none; }}
     QFrame[role="hairline"] {{ background: {t["hairline"]}; max-height: 1px; min-height: 1px; border: none; }}
@@ -118,6 +127,18 @@ def build_qss() -> str:
     QWidget[role="section"] QLabel {{ color: {t["on_section"]}; }}
     QWidget[role="section"] QLabel[role="title"] {{ color: {t["on_section"]}; font-weight: 400; }}
     QWidget[role="section"] QLabel[role="eyebrow"] {{ color: {t["muted_on_dark"]}; }}
+    QWidget[role="section"] QLabel[role="title-student"] {{
+        font-family: "{SERIF}"; font-size: 30px; font-weight: 600; color: {t["on_section"]};
+    }}
+    QWidget[role="section"] QLabel[role="plan-source"] {{ color: {t["on_section"]}; font-size: 14px; }}
+    QWidget[role="section"] QLabel[role="chip-ok"] {{
+        color: {t["on_section"]}; border: 1px solid {t["muted_on_dark"]};
+        font-size: 13px; font-weight: 600; padding: 4px 10px;
+    }}
+    QWidget[role="section"] QLabel[role="chip-alert"] {{
+        background: {t["bg"]}; color: {t["brand"]}; border: 1px solid {t["bg"]};
+        font-size: 13px; font-weight: 700; padding: 4px 10px;
+    }}
     QWidget[role="callout"] {{ background: {t["bg2"]}; }}
 
     QPushButton {{
@@ -134,7 +155,7 @@ def build_qss() -> str:
     }}
     QPushButton[variant="primary"]:hover {{ background: {t["brand_deep"]}; border-color: {t["brand_deep"]}; }}
     QPushButton[variant="primary"]:disabled {{
-        background: {t["bg2"]}; color: rgba(31,24,19,0.38); border-color: {t["hairline"]};
+        background: {t["inactive_bg"]}; color: {t["inactive_ink"]}; border-color: {t["inactive_bg"]};
     }}
     QPushButton[variant="link"] {{
         background: transparent; border: none; color: {t["brand"]}; padding: 4px 2px;
@@ -207,6 +228,11 @@ def build_qss() -> str:
     QTableWidget::item:selected {{
         background: {t["selected_bg"]}; color: {t["ink"]};
         border-bottom: 1px solid {t["selected_line"]};
+    }}
+    /* Opintosuunnitelma ei ole auki Wilmassa: taulukko on harmaa, mutta teksti yhä luettavissa */
+    QTableWidget[inactive="true"] {{
+        background: {t["inactive_bg"]}; alternate-background-color: {t["inactive_bg"]};
+        color: {t["inactive_ink"]};
     }}
     QHeaderView {{ background: {t["bg2"]}; }}
     QHeaderView::section {{

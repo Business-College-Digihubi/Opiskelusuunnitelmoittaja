@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, QSettings, Qt, QTimer, Slot
@@ -49,17 +50,19 @@ from PySide6.QtWidgets import (
 from .. import APP_TITLE, __version__
 from ..browser import BrowserError, is_chrome_listening, launch_chrome
 from ..config import Config, ConfigError, load_config
+from ..contact import CONTACT_SHEET_NAME
 from ..contact import QUESTION as CONTACT_QUESTION
 from ..excel import ExcelError, PlanRow, Sheet, list_sheets, read_sheet
 from ..filler import Summary
 from ..fillmode import FillMode
+from ..formwatch import FormState, FormStatus
 from ..logsetup import setup_logging
 from ..update import UpdateCheck
 from . import theme
 from .preview_table import GRIP, FieldDelegate, GripDelegate, PreviewTable, TrashDelegate
 from .settings_dialog import SettingsDialog
 from .update_panel import AVAILABLE_TEXT, UpdateWorker
-from .worker import FillWorker, ProbeWorker, QtLogHandler, ReadWorker
+from .worker import FillWorker, FormCheckWorker, ProbeWorker, QtLogHandler, ReadWorker
 
 log = logging.getLogger("suunnitelmoittaja.gui")
 TIME_FIELD = "suoritusajankohta"
@@ -73,6 +76,11 @@ FIELD_COLUMN_OFFSET = 3  # 3…6 = kentät
 DELETE_COL = 7  # roskakori: poista rivi esikatselusta
 EXPAND_TEXT = "Laajenna koko ruutuun"  # esikatselu ja muokkaus koko näytölle
 COLLAPSED_TEXT = "Pienennä (Esc)"
+READ_WILMA_TIP = (
+    "Lukee kohdassa 2 avatun opintosuunnitelmalomakkeen rivit esikatseluun, jossa niitä "
+    "voi muokata, järjestää ja yhdistää Excelin riveihin."
+)
+FORM_CLOSED_TIP = "Avaa ensin opiskelijan opintosuunnitelma Wilmassa (kohta 2)."
 
 
 @dataclass
@@ -113,6 +121,10 @@ class MainWindow(QMainWindow):
         self._deleted: set[tuple[str, int]] = set()  # roskakorilla poistetut rivit
         self._wilma_rows: list[PlanRow] = []
         self._wilma_student = ""  # opiskelija, jolta Wilman rivit haettiin
+        self._wilma_read_at = ""  # kellonaika, jolloin Wilman rivit haettiin
+        # Onko lomake auki Chromessa ja kenen; päivittyy parin sekunnin välein
+        self._form_state = FormState(FormStatus.UNKNOWN)
+        self._form_checker: FormCheckWorker | None = None
         self._manual_rows: list[dict[str, str]] = []  # "+ Uusi rivi" -rivien lähtöarvot
         self._preview_names: list[
             str
@@ -186,9 +198,24 @@ class MainWindow(QMainWindow):
         title_box = QVBoxLayout()
         title_box.setSpacing(4)
         eyebrow = _label("BUSINESS COLLEGE HELSINKI · OPISKELUSUUNNITELMAT", "eyebrow")
-        title = _label(APP_TITLE, "title")
+        title_row = QHBoxLayout()
+        title_row.setSpacing(0)
+        title_row.addWidget(_label(APP_TITLE, "title"))
+        # Kenen suunnitelma näytöllä on: samalla rivillä ja samassa koossa kuin sovelluksen nimi
+        self.title_student = _label("", "title-student")
+        title_row.addWidget(self.title_student)
+        title_row.addStretch()
         title_box.addWidget(eyebrow)
-        title_box.addWidget(title)
+        title_box.addLayout(title_row)
+        plan_row = QHBoxLayout()
+        plan_row.setSpacing(14)
+        plan_row.setContentsMargins(0, 4, 0, 0)
+        self.form_chip = _label("", "chip-ok")
+        plan_row.addWidget(self.form_chip)
+        self.plan_source = _label("", "plan-source")
+        plan_row.addWidget(self.plan_source)
+        plan_row.addStretch()
+        title_box.addLayout(plan_row)
         h.addLayout(title_box, 1)
         meta = QVBoxLayout()
         meta.setSpacing(2)
@@ -271,6 +298,10 @@ class MainWindow(QMainWindow):
 
         # 2 · Avaa opiskelijan opintokortti
         left_layout.addLayout(self._step_header("2", "Avaa opiskelijan opintokortti"))
+        self.form_label = _label("", "status-off")
+        self.form_label.setWordWrap(True)
+        self.form_label.setContentsMargins(0, 0, 0, 6)
+        left_layout.addWidget(self.form_label)
         self.form_hint = _label(
             "Siirry Chrome-ikkunassa Wilmaan, avaa opiskelijan opintokortti ja siitä "
             "Opintosuunnitelma-lomake muokkaustilassa. Jätä välilehti auki: työkalu täyttää "
@@ -308,10 +339,7 @@ class MainWindow(QMainWindow):
         wilma_caps.setContentsMargins(0, 4, 0, 0)
         self.btn_read_wilma = QPushButton("Hae nykyiset rivit Wilmasta")
         self.btn_read_wilma.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_read_wilma.setToolTip(
-            "Lukee kohdassa 2 avatun opintosuunnitelmalomakkeen rivit esikatseluun, jossa niitä "
-            "voi muokata, järjestää ja yhdistää Excelin riveihin."
-        )
+        self.btn_read_wilma.setToolTip(READ_WILMA_TIP)
         self.btn_read_wilma.clicked.connect(self.read_from_wilma)
         wilma_caps.addWidget(self.btn_read_wilma)
         self.btn_clear_wilma = QPushButton("Poista")
@@ -432,6 +460,11 @@ class MainWindow(QMainWindow):
 
         # 4 · Esikatselu ja muokkaus
         step4 = self._step_header("4", "Esikatselu ja muokkaus")
+        # Koko ruudun tilassa yläpalkki on piilossa, joten opiskelija näkyy tässä
+        self.preview_owner = _label("", "step-owner")
+        self.preview_owner.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom)
+        self.preview_owner.setVisible(False)
+        step4.insertWidget(2, self.preview_owner)
         self.preview_label = _label("", "caps")
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
         step4.addWidget(self.preview_label)
@@ -632,6 +665,10 @@ class MainWindow(QMainWindow):
         self.mode_hint = _label("", "muted")
         self.mode_hint.setWordWrap(True)
         actions.addWidget(self.mode_hint, 1, Qt.AlignmentFlag.AlignVCenter)
+        self.fill_notice = _label("", "notice")
+        self.fill_notice.setWordWrap(True)
+        self.fill_notice.setVisible(False)
+        actions.addWidget(self.fill_notice, 1, Qt.AlignmentFlag.AlignVCenter)
         fill_layout.addLayout(actions)
         # Eteneminen ja loki näkyvät vasta, kun niissä on jotain (täyttö tai varoitus)
         self.fill_output = QWidget()
@@ -686,6 +723,7 @@ class MainWindow(QMainWindow):
             widget.setVisible(not expanded)
         self.right_layout.setContentsMargins(0 if expanded else 32, 0, 0, 0)
         self.btn_expand.setText(COLLAPSED_TEXT if expanded else EXPAND_TEXT)
+        self._refresh_plan_header()
         if expanded:
             self.showFullScreen()
         elif self.isFullScreen():
@@ -927,6 +965,7 @@ class MainWindow(QMainWindow):
         self._render_preview()
         self._refresh_preview_summary(names)
         self._refresh_restore_link()
+        self._refresh_plan_header()
 
     def _with_separator_rows(self, rows: list[PreviewRow]) -> list[PreviewRow]:
         """Lisää tyhjä välirivi jokaiseen kohtaan, jossa lähde vaihtuu."""
@@ -1153,9 +1192,9 @@ class MainWindow(QMainWindow):
                 self, "Chrome ei ole käynnissä", "Käynnistä Chrome ja avaa opintokortti ensin."
             )
             return
-        self.btn_read_wilma.setEnabled(False)
         self.statusBar().showMessage("Luetaan lomakkeen rivejä…")
         self.reader = ReadWorker(self.config)
+        self._refresh_form_actions()
         self.reader.finished_ok.connect(self._on_wilma_rows)
         self.reader.failed.connect(self._on_wilma_failed)
         self.reader.finished.connect(self._on_reader_done)
@@ -1164,7 +1203,8 @@ class MainWindow(QMainWindow):
     @Slot(object)
     def _on_wilma_rows(self, rows: list[PlanRow], student: str = "") -> None:
         self._wilma_rows = list(rows)
-        self._wilma_student = student
+        self._wilma_student = student if rows else ""
+        self._wilma_read_at = datetime.now().strftime("%H.%M")
         # vanhat Wilma-muokkaukset eivät enää vastaa uutta lukua
         for key in [k for k in self._edits if k[0] == WILMA_SHEET]:
             del self._edits[key]
@@ -1201,9 +1241,8 @@ class MainWindow(QMainWindow):
     def _refresh_wilma_status(self) -> None:
         n = len(self._wilma_rows)
         if n:
-            who = f" opiskelijalta {self._wilma_student}" if self._wilma_student else ""
             self.wilma_status.setText(
-                f"{n} riviä haettu{who}. Ne näkyvät esikatselussa lähteenä Wilma; muokkaa ja "
+                f"{n} riviä haettu. Ne näkyvät esikatselussa lähteenä Wilma; muokkaa ja "
                 "järjestä ne kohdassa 4. Valitse pääsuuntaus, jos haluat lisätä Excelin rivit."
             )
         else:
@@ -1220,7 +1259,7 @@ class MainWindow(QMainWindow):
 
     def _on_reader_done(self) -> None:
         self.reader = None
-        self.btn_read_wilma.setEnabled(True)
+        self._refresh_form_actions()
 
     def clear_wilma_rows(self) -> None:
         self._wilma_rows = []
@@ -1287,7 +1326,7 @@ class MainWindow(QMainWindow):
             self.header_check.setCheckState(Qt.CheckState.PartiallyChecked)
         self.header_check.blockSignals(False)
         self.header_check.setEnabled(total > 0)
-        self.btn_fill.setEnabled(checked > 0 and self.worker is None)
+        self._refresh_form_actions()
 
     def _place_header_check(self) -> None:
         hh = self.preview.horizontalHeader()
@@ -1377,6 +1416,7 @@ class MainWindow(QMainWindow):
             self.btn_chrome.setText("Chrome on käynnissä")
             self.btn_chrome.setEnabled(False)
             self.chrome_hint.setText("Chrome on auki. Jatka kohtaan 2.")
+            self._check_form()
         else:
             _set_role(self.chrome_label, "status-off")
             self.chrome_label.setText(f"Ei yhteyttä{theme.MIDDOT}portti {port}")
@@ -1386,6 +1426,110 @@ class MainWindow(QMainWindow):
                 "Chrome avataan erilliseen profiiliin, johon Wilma-kirjautuminen säilyy "
                 "kertojen välillä."
             )
+            self._on_form_state(FormState(FormStatus.NO_CHROME))
+
+    # ------------------------------------------------------------------ Wilman lomakkeen tila
+
+    def _check_form(self) -> None:
+        """Katso taustasäikeessä, onko opintosuunnitelma auki Wilmassa ja kenen se on."""
+        if self._form_checker is not None:
+            return
+        self._form_checker = FormCheckWorker(self.config)
+        self._form_checker.checked.connect(self._on_form_state)
+        self._form_checker.finished.connect(self._on_form_check_done)
+        self._form_checker.start()
+
+    def _on_form_check_done(self) -> None:
+        self._form_checker = None
+
+    @Slot(object)
+    def _on_form_state(self, state: FormState) -> None:
+        if state == self._form_state:
+            return
+        if state.status is FormStatus.UNKNOWN and self._form_state.status is FormStatus.OPEN:
+            return  # välilehti ei juuri nyt vastaa, esim. Wilman vahvistusikkuna on auki
+        self._form_state = state
+        self._refresh_plan_header()
+        self._refresh_form_actions()
+
+    def _refresh_plan_header(self) -> None:
+        """Yläpalkki: kenen suunnitelma näytöllä on, mistä rivit tulivat ja onko lomake auki."""
+        state = self._form_state
+        student = self._wilma_student or state.student
+        self.title_student.setText(f"{theme.MIDDOT}{student}" if student else "")
+        self.title_student.setVisible(bool(student))
+        self.setWindowTitle(f"{student} – {APP_TITLE}" if student else APP_TITLE)
+        self.plan_source.setText(self._plan_source_text())
+
+        text, alert = self._form_chip_text()
+        self.form_chip.setText(text)
+        self.form_chip.setVisible(bool(text))
+        _set_role(self.form_chip, "chip-alert" if alert else "chip-ok")
+
+        owner = theme.MIDDOT.join(part for part in (student, text if alert else "") if part)
+        self.preview_owner.setText(f"{theme.MIDDOT}{owner}" if owner else "")
+        self.preview_owner.setVisible(self._preview_expanded and bool(owner))
+
+    def _plan_source_text(self) -> str:
+        own = {WILMA_SHEET, MANUAL_SHEET, CONTACT_SHEET_NAME}
+        excel = [name for name in self._preview_names if name not in own]
+        parts: list[str] = []
+        if self._wilma_rows:
+            parts.append(f"Wilmasta klo {self._wilma_read_at}")
+        if excel:
+            parts.append(f"Excel-pohjasta ({', '.join(excel)})")
+        if not parts:
+            return "Suunnitelmaa ei ole vielä haettu"
+        text = "Rivit haettu " + " ja ".join(parts)
+        return text if self._wilma_rows else f"{text}, ei Wilmasta"
+
+    def _form_chip_text(self) -> tuple[str, bool]:
+        """Teksti lomakkeen tilasta ja se, pitääkö käyttäjän reagoida siihen."""
+        state = self._form_state
+        if state.status is FormStatus.UNKNOWN:
+            return "", False
+        if state.status is not FormStatus.OPEN:
+            return "Opintosuunnitelma ei ole auki Wilmassa", True
+        if len(state.students) > 1:
+            return f"HUOM. Wilmassa on auki usea: {', '.join(state.students)}", True
+        if self._wilma_student and state.student and state.student != self._wilma_student:
+            return f"HUOM. Wilmassa on auki {state.student}", True
+        return "Opintosuunnitelma on auki Wilmassa", False
+
+    def _refresh_form_actions(self) -> None:
+        """Haku ja täyttö ovat käytössä vain, kun opintosuunnitelma on auki Wilmassa. Muuten
+        napit ovat harmaina, taulukko haaleana ja syy näkyy napin vieressä."""
+        state = self._form_state
+        ready = state.can_fill
+        idle = self.worker is None and self.prober is None
+        self.btn_fill.setEnabled(ready and idle and bool(self.checked_row_indices()))
+        self.btn_fill.setToolTip("" if ready else FORM_CLOSED_TIP)
+        self.btn_read_wilma.setEnabled(ready and self.reader is None)
+        self.btn_read_wilma.setToolTip(READ_WILMA_TIP if ready else FORM_CLOSED_TIP)
+
+        self.form_label.setVisible(state.status is not FormStatus.UNKNOWN)
+        _set_role(self.form_label, "status-ok" if ready else "status-off")
+        self.form_label.setText("Opintosuunnitelma on auki" if ready else "Ei auki")
+
+        # Käynnissä olevan täytön eteneminen näkyy, vaikka välilehti vaihtuisi kesken
+        blocked = not ready and self.worker is None
+        self.mode_hint.setVisible(not blocked)
+        self.fill_notice.setVisible(blocked)
+        self.fill_notice.setText(
+            (
+                "Täyttö ei ole käytössä, koska Chrome ei ole auki. Aloita kohdasta 1."
+                if state.status is FormStatus.NO_CHROME
+                else "Täyttö ei ole käytössä, koska opintosuunnitelma ei ole auki Wilmassa. "
+                "Avaa se muokkaustilassa (kohta 2)."
+            )
+            + " Rivejä voi muokata jo nyt."
+        )
+        if bool(self.preview.property("inactive")) != blocked:
+            self.preview.setProperty("inactive", blocked)
+            style = self.preview.style()
+            style.unpolish(self.preview)
+            style.polish(self.preview)
+            self.preview.viewport().update()
 
     def start_fill(self) -> None:
         if self.worker is not None or self.prober is not None:
@@ -1404,9 +1548,9 @@ class MainWindow(QMainWindow):
         # vahvistuksessa. Taustasäikeessä, jotta ikkuna ei jäädy, jos Chrome ei vastaa.
         self._pending_fill = (sheets, self.selected_fill_mode())
         self.log_view.clear()
-        self.btn_fill.setEnabled(False)
         self.statusBar().showMessage("Tarkistetaan Chromessa avattua lomaketta…")
         self.prober = ProbeWorker(self.config)
+        self._refresh_form_actions()
         self.prober.finished_ok.connect(self._on_probe_ok)
         self.prober.failed.connect(self._on_probe_failed)
         self.prober.finished.connect(self._on_probe_done)
@@ -1420,7 +1564,7 @@ class MainWindow(QMainWindow):
     def _on_probe_done(self) -> None:
         self.prober = None
         if self.worker is None:
-            self.btn_fill.setEnabled(bool(self.checked_row_indices()))
+            self._refresh_form_actions()
             self.statusBar().clearMessage()
 
     @Slot(str)
@@ -1483,7 +1627,7 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Keskeytetään nykyisen rivin jälkeen…")
 
     def _set_running(self, running: bool) -> None:
-        self.btn_fill.setEnabled(not running and bool(self.checked_row_indices()))
+        self._refresh_form_actions()
         self.btn_stop.setEnabled(running)
         self.group_main.setEnabled(not running and not self.manual_toggle.isChecked())
         self.group_optional.setEnabled(not running and not self.manual_toggle.isChecked())
@@ -1606,6 +1750,9 @@ class MainWindow(QMainWindow):
                 return
             self.worker.request_stop()
             self.worker.wait(5000)
+        self._chrome_timer.stop()
+        if self._form_checker is not None:
+            self._form_checker.wait(5000)
         geometry = (
             self._geometry_before_expand
             if self._preview_expanded and self._geometry_before_expand is not None

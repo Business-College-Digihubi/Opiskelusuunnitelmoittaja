@@ -99,6 +99,11 @@ sen jälkeen se muistaa kokonsa ja paikkansa.
    säilyy kertojen välillä. Tila näkyy tekstinä ("Yhteys kunnossa · portti 9222").
 2. **Avaa opiskelijan opintokortti.** Siirry Chrome-ikkunassa Wilmaan, avaa opiskelijan
    opintokortti ja siitä Opintosuunnitelma-lomake muokkaustilassa. Jätä välilehti auki.
+   Sovellus tarkistaa parin sekunnin välein, onko opintosuunnitelma auki, ja lukee sivulta vain
+   opiskelijan nimen. Yläpalkissa lukee, kenen suunnitelma näytöllä on ja mistä rivit on haettu.
+   Jos opintosuunnitelma ei ole auki, taulukko on harmaa eikä hakua tai täyttöä voi aloittaa;
+   rivejä voi silti muokata. Jos Wilmassa on auki eri opiskelija kuin näytöllä, yläpalkissa on
+   huomautus.
 3. **Valitse opinnot.** Rivit tulevat esikatseluun kahdesta lähteestä, ja molempia voi käyttää
    yhtä aikaa; kohta on jaettu väliotsikoihin *A · Nykyinen suunnitelma Wilmasta*, *B · Pohja
    Excelistä* ja *C · Muut valinnat*. **Wilma:** *Hae nykyiset rivit Wilmasta* lukee kohdassa 2 avatun lomakkeen rivit

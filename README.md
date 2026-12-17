@@ -2,7 +2,7 @@
 
 Opettajan työpöytäsovellus Wilman opintosuunnitelman täyttämiseen. Voit esikatsella Excel-pohjan rivejä, hakea nykyiset rivit Wilmasta ja muokata niitä ennen täyttöä. **Sovellus ei tallenna mitään Wilmaan. Sinä tarkistat muutokset ja tallennat ne itse.**
 
-![Sovelluksen pääikkuna: vasemmalla vaiheet 1–3, oikealla esikatselu ja täyttö](docs/kuvat/01-paaikkuna.png)
+![Sovelluksen pääikkuna: yläpalkissa opiskelijan nimi, vasemmalla vaiheet 1–3, oikealla esikatselu ja täyttö](docs/kuvat/01-paaikkuna.png)
 
 Sovelluksen aiempi nimi oli Opintosuunnitelman muokkaaja. Asetukset ja Excel-pohja säilyvät nimen vaihtuessa.
 
@@ -27,6 +27,10 @@ Jos työkone estää asennuksen tai tietoturvaohjelma varoittaa tiedostosta, pyy
 
 1. Avaa sovellus ja valitse **Käynnistä Chrome**. Kirjaudu Wilmaan sovelluksen avaamassa Chrome-ikkunassa.
 2. Avaa oikean opiskelijan **Opintosuunnitelma** muokkaustilaan. Jätä lomake auki.
+   Sovellus huomaa avoimen opintosuunnitelman itse. Yläpalkissa näkyy, **kenen suunnitelma näytöllä on** ja mistä rivit on haettu. Jos opintosuunnitelma ei ole auki, taulukko ja **Täytä lomake** -nappi ovat harmaita.
+
+   ![Yläpalkissa lukee, ettei opintosuunnitelma ole auki. Taulukko ja täyttönappi ovat harmaita.](docs/kuvat/06-ei-auki.png)
+
 3. Valitse Excel-pohja, hae nykyiset rivit Wilmasta tai käytä molempia. Tarkista esikatselusta, että mukaan tulevat vain haluamasi rivit. Muokkaa solua kaksoisnapsauttamalla ja siirrä riviä raahaamalla.
 
    ![Esikatselu koko ruudussa: osa riveistä on haettu Wilmasta ja osa Excelistä](docs/kuvat/02-esikatselu-muokattu.png)

@@ -14,6 +14,7 @@ from ..config import Config
 from ..excel import PlanRow, Sheet
 from ..filler import FormFiller, Summary
 from ..fillmode import FillMode
+from ..formwatch import FormState, FormStatus, check_form
 
 
 class QtLogHandler(logging.Handler, QObject):
@@ -172,3 +173,23 @@ class ReadWorker(QThread):
         except Exception as exc:
             logging.getLogger("suunnitelmoittaja.gui").debug(traceback.format_exc())
             self.failed.emit(f"Odottamaton virhe: {exc}")
+
+
+class FormCheckWorker(QThread):
+    """Yksi taustatarkistus: onko opintosuunnitelma auki Wilmassa ja kenen (ks. formwatch)."""
+
+    checked = Signal(object)  # FormState
+
+    def __init__(self, config: Config) -> None:
+        super().__init__()
+        self.config = config
+
+    def run(self) -> None:
+        try:
+            state = check_form(self.config.browser, self.config.selectors.table_body)
+        except Exception as exc:  # tarkistus on vain vihje, se ei saa estää käyttöä
+            logging.getLogger("suunnitelmoittaja.gui").debug(
+                "Lomakkeen tilaa ei saatu: %s", type(exc).__name__
+            )
+            state = FormState(FormStatus.UNKNOWN)
+        self.checked.emit(state)
