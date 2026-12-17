@@ -4,7 +4,7 @@ Opettajan työpöytäsovellus Wilman opintosuunnitelman täyttämiseen. Voit esi
 
 ## Asenna
 
-Lataa valmis sovellus [GitHubin julkaisusivulta](https://github.com/mattiseise/Opiskelusuunnitelmoittaja/releases/latest). Valitse kohdasta **Assets** oman koneesi paketti, ei **Source code**. Tarvitset Google Chromen. Pythonia ei tarvitse asentaa erikseen.
+Lataa valmis sovellus [GitHubin julkaisusivulta](https://github.com/Business-College-Digihubi/Opiskelusuunnitelmoittaja/releases/latest). Valitse kohdasta **Assets** oman koneesi paketti, ei **Source code**. Tarvitset Google Chromen. Pythonia ei tarvitse asentaa erikseen.
 
 | Kone | Paketti | Asennus |
 | --- | --- | --- |

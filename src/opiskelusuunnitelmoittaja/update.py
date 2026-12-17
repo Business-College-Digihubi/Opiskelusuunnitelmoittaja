@@ -24,7 +24,7 @@ from pathlib import Path
 from . import __version__
 from .paths import is_frozen
 
-GITHUB_REPO = "mattiseise/Opiskelusuunnitelmoittaja"
+GITHUB_REPO = "Business-College-Digihubi/Opiskelusuunnitelmoittaja"
 RELEASES_URL = f"https://github.com/{GITHUB_REPO}/releases"
 RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 

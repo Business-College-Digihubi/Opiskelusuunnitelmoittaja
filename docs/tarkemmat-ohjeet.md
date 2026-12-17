@@ -10,7 +10,7 @@
 
 ```bash
 brew install uv
-git clone https://github.com/mattiseise/Opiskelusuunnitelmoittaja
+git clone https://github.com/Business-College-Digihubi/Opiskelusuunnitelmoittaja
 cd Opiskelusuunnitelmoittaja
 uv sync --extra gui
 uv run suunnitelmoittaja-gui           # käyttöliittymä
@@ -45,7 +45,7 @@ Paketoidusta sovelluksesta komentorivi on
 
 ```powershell
 winget install --id astral-sh.uv -e
-git clone https://github.com/mattiseise/Opiskelusuunnitelmoittaja
+git clone https://github.com/Business-College-Digihubi/Opiskelusuunnitelmoittaja
 cd Opiskelusuunnitelmoittaja
 uv sync --extra gui
 uv run suunnitelmoittaja-gui
