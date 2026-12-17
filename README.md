@@ -12,6 +12,14 @@ Sovelluksen aiempi nimi oli Opintosuunnitelman muokkaaja. Asetukset ja Excel-poh
 - **Jokaisen suunnitelman voi silti muokata opiskelijalle sopivaksi.** Voit muuttaa, poistaa, lisätä ja järjestää rivejä ennen täyttöä.
 - **Vanhaa suunnitelmaa on helppo päivittää.** Sovellus hakee nykyiset rivit Wilmasta ja lisää tarvittaessa vain ne rivit, jotka puuttuvat.
 
+## Tilanne
+
+<!-- Tämä osio näkyy julkisella sivulla https://business-college-digihubi.github.io/tyokalut/tilanne.html. Päivitä se, kun tilanne muuttuu. Kirjoita rooleja, ei henkilöiden nimiä. -->
+
+- [x] Sovellus on julkaistu Windowsille ja Macille
+- [x] Käyttöohje on valmis
+- [ ] Kokeile versiota 2.7.0 oikeassa Wilmassa
+
 ## Asenna
 
 Lataa valmis sovellus [GitHubin julkaisusivulta](https://github.com/Business-College-Digihubi/Opiskelusuunnitelmoittaja/releases/latest). Valitse kohdasta **Assets** oman koneesi paketti, ei **Source code**. Tarvitset Google Chromen. Pythonia ei tarvitse asentaa erikseen.
